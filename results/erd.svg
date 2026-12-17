@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 405" width="1300" height="405" role="img" aria-labelledby="title desc">
+<title id="title">카페 주문 데이터베이스 관계도</title>
+<desc id="desc">고객 한 명은 주문 여러 건을, 주문 한 건과 메뉴 한 종류는 각각 주문 상세 여러 줄을 가질 수 있다.</desc>
+<style>
+text {font-family: "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; font-size: 17px; fill: #132e46}
+.heading {font-size: 22px; font-weight: bold; fill: #ffffff}
+.key {font-weight: bold; fill: #076859}
+.type {font-size: 14px; fill: #465f70; text-anchor: end}
+</style>
+<rect width="1300" height="405" fill="#f3f7fa"/>
+<text x="26" y="38" style="font-size:23px;font-weight:bold">카페 주문 데이터베이스</text>
+<text x="1273" y="38" text-anchor="end">PK 기본 키　 FK 외래 키　 1 한 행　 N 연결된 여러 행</text>
+<g transform="translate(24 64)">
+<rect width="256" height="266" fill="#fff" stroke="#cbd8e2"/>
+<rect width="256" height="56" fill="#163850"/>
+<text x="14" y="36" class="heading">customer · 고객</text>
+<rect x="1" y="56" width="254" height="41" fill="#dff3ed"/>
+<text x="12" y="83" class="key">PK</text><text x="48" y="83">id</text><text x="245" y="82" class="type">INTEGER</text>
+<text x="12" y="125" class="key"></text><text x="48" y="125">name</text><text x="245" y="124" class="type">TEXT</text>
+<text x="12" y="167" class="key"></text><text x="48" y="167">phone</text><text x="245" y="166" class="type">TEXT</text>
+<text x="12" y="209" class="key"></text><text x="48" y="209">grade</text><text x="245" y="208" class="type">TEXT</text>
+<text x="12" y="251" class="key"></text><text x="48" y="251">joined_at</text><text x="245" y="250" class="type">DATE</text>
+</g>
+<g transform="translate(356 64)">
+<rect width="256" height="224" fill="#fff" stroke="#cbd8e2"/>
+<rect width="256" height="56" fill="#163850"/>
+<text x="14" y="36" class="heading">orders · 주문</text>
+<rect x="1" y="56" width="254" height="41" fill="#dff3ed"/>
+<text x="12" y="83" class="key">PK</text><text x="48" y="83">id</text><text x="245" y="82" class="type">INTEGER</text>
+<rect x="1" y="98" width="254" height="41" fill="#dff3ed"/>
+<text x="12" y="125" class="key">FK</text><text x="48" y="125">customer_id</text><text x="245" y="124" class="type">INTEGER</text>
+<text x="12" y="167" class="key"></text><text x="48" y="167">order_date</text><text x="245" y="166" class="type">DATE</text>
+<text x="12" y="209" class="key"></text><text x="48" y="209">status</text><text x="245" y="208" class="type">TEXT</text>
+</g>
+<g transform="translate(688 64)">
+<rect width="256" height="266" fill="#fff" stroke="#cbd8e2"/>
+<rect width="256" height="56" fill="#163850"/>
+<text x="14" y="36" class="heading">order_item · 주문 상세</text>
+<rect x="1" y="56" width="254" height="41" fill="#dff3ed"/>
+<text x="12" y="83" class="key">PK</text><text x="48" y="83">id</text><text x="245" y="82" class="type">INTEGER</text>
+<rect x="1" y="98" width="254" height="41" fill="#dff3ed"/>
+<text x="12" y="125" class="key">FK</text><text x="48" y="125">order_id</text><text x="245" y="124" class="type">INTEGER</text>
+<rect x="1" y="140" width="254" height="41" fill="#dff3ed"/>
+<text x="12" y="167" class="key">FK</text><text x="48" y="167">menu_id</text><text x="245" y="166" class="type">INTEGER</text>
+<text x="12" y="209" class="key"></text><text x="48" y="209">quantity</text><text x="245" y="208" class="type">INTEGER</text>
+<text x="12" y="251" class="key"></text><text x="48" y="251">unit_price</text><text x="245" y="250" class="type">INTEGER</text>
+</g>
+<g transform="translate(1020 64)">
+<rect width="256" height="266" fill="#fff" stroke="#cbd8e2"/>
+<rect width="256" height="56" fill="#163850"/>
+<text x="14" y="36" class="heading">menu · 메뉴</text>
+<rect x="1" y="56" width="254" height="41" fill="#dff3ed"/>
+<text x="12" y="83" class="key">PK</text><text x="48" y="83">id</text><text x="245" y="82" class="type">INTEGER</text>
+<text x="12" y="125" class="key"></text><text x="48" y="125">name</text><text x="245" y="124" class="type">TEXT</text>
+<text x="12" y="167" class="key"></text><text x="48" y="167">category</text><text x="245" y="166" class="type">TEXT</text>
+<text x="12" y="209" class="key"></text><text x="48" y="209">price</text><text x="245" y="208" class="type">INTEGER</text>
+<text x="12" y="251" class="key"></text><text x="48" y="251">is_available</text><text x="245" y="250" class="type">INTEGER</text>
+</g>
+<path d="M280 141 h38 v42 h38" fill="none" stroke="#076859" stroke-width="2.5"/>
+<text x="297" y="134" class="key" text-anchor="middle">1</text>
+<text x="339" y="176" class="key" text-anchor="middle">N</text>
+<path d="M612 141 h38 v42 h38" fill="none" stroke="#076859" stroke-width="2.5"/>
+<text x="629" y="134" class="key" text-anchor="middle">1</text>
+<text x="671" y="176" class="key" text-anchor="middle">N</text>
+<path d="M1020 141 h-38 v84 h-38" fill="none" stroke="#076859" stroke-width="2.5"/>
+<text x="1003" y="134" class="key" text-anchor="middle">1</text>
+<text x="961" y="218" class="key" text-anchor="middle">N</text>
+<text x="26" y="374">예시　고객 1번 → 주문 1번, 4번, 9번　　주문 1번 → 상세 1번(아메리카노 2잔), 상세 2번(치즈케이크 1개)</text>
+</svg>
