@@ -1,0 +1,289 @@
+.read 03_queries.sql
+-- SQLite 전용 설정. 이 연결에서도 외래 키를 검사한다.
+PRAGMA foreign_keys = ON;
+
+-- 기본 조회 Q01~Q04 | 조인 Q05~Q08 | 집계 Q09~Q11
+-- 서브쿼리 Q12 | 수정·삭제 Q13~Q14 | 인덱스 Q15
+-- Q13~Q15의 확인용 조회는 15개에 포함하지 않는다.
+-- 처음부터 다시 실습하려면 새 메모리 DB에 파일 3개를 번호순으로 실행한다.
+
+-- Q01. 현재 판매 중인 메뉴를 가격이 낮은 순으로 보여 준다.
+SELECT id, name, price
+FROM menu
+WHERE is_available = 1
+ORDER BY price, id;
+┌────┬────────────┬───────┐
+│ id │ name       │ price │
+├────┼────────────┼───────┤
+│ 10 │ 초코쿠키   │ 2500  │
+│ 11 │ 버터스콘   │ 3200  │
+│ 1  │ 아메리카노 │ 4000  │
+│ 7  │ 캐모마일티 │ 4200  │
+│ 2  │ 카페라떼   │ 4500  │
+│ 4  │ 콜드브루   │ 4800  │
+│ 3  │ 바닐라라떼 │ 5000  │
+│ 6  │ 레몬에이드 │ 5000  │
+│ 5  │ 말차라떼   │ 5500  │
+│ 9  │ 치즈케이크 │ 6000  │
+└────┴────────────┴───────┘
+
+-- Q02. 이름에 '라떼'가 들어가는 메뉴를 찾는다.
+SELECT id, name, category, price
+FROM menu
+WHERE name LIKE '%라떼%'
+ORDER BY id;
+┌────┬────────────┬──────────┬───────┐
+│ id │ name       │ category │ price │
+├────┼────────────┼──────────┼───────┤
+│ 2  │ 카페라떼   │ 커피     │ 4500  │
+│ 3  │ 바닐라라떼 │ 커피     │ 5000  │
+│ 5  │ 말차라떼   │ 논커피   │ 5500  │
+└────┴────────────┴──────────┴───────┘
+
+-- Q03. 2026년 12월 1일부터 접수한 주문을 최신순으로 보여 준다.
+SELECT id, customer_id, order_date, status
+FROM orders
+WHERE order_date >= '2026-12-01'
+ORDER BY order_date DESC, id DESC;
+┌────┬─────────────┬────────────┬───────────┐
+│ id │ customer_id │ order_date │ status    │
+├────┼─────────────┼────────────┼───────────┤
+│ 15 │ 4           │ 2026-12-17 │ PREPARING │
+│ 14 │ 2           │ 2026-12-17 │ PREPARING │
+│ 13 │ 3           │ 2026-12-14 │ CANCELLED │
+│ 12 │ 10          │ 2026-12-10 │ COMPLETED │
+│ 11 │ 9           │ 2026-12-08 │ COMPLETED │
+│ 10 │ 8           │ 2026-12-06 │ COMPLETED │
+│ 9  │ 1           │ 2026-12-03 │ COMPLETED │
+│ 8  │ 7           │ 2026-12-01 │ COMPLETED │
+└────┴─────────────┴────────────┴───────────┘
+
+-- Q04. 품절 여부와 관계없이 메뉴판에서 가장 비싼 메뉴 세 가지를 찾는다.
+SELECT id, name, price
+FROM menu
+ORDER BY price DESC, id
+LIMIT 3;
+┌────┬────────────┬───────┐
+│ id │ name       │ price │
+├────┼────────────┼───────┤
+│ 12 │ 딸기케이크 │ 7000  │
+│ 8  │ 딸기스무디 │ 6000  │
+│ 9  │ 치즈케이크 │ 6000  │
+└────┴────────────┴───────┘
+
+-- Q05. 주문한 적이 있는 고객과 해당 고객의 주문을 보여 준다.
+SELECT c.id AS customer_id, c.name, o.id AS order_id, o.order_date, o.status
+FROM customer AS c
+INNER JOIN orders AS o ON o.customer_id = c.id
+ORDER BY c.id, o.id;
+┌─────────────┬────────┬──────────┬────────────┬───────────┐
+│ customer_id │ name   │ order_id │ order_date │ status    │
+├─────────────┼────────┼──────────┼────────────┼───────────┤
+│ 1           │ 김민지 │ 1        │ 2026-11-03 │ COMPLETED │
+│ 1           │ 김민지 │ 4        │ 2026-11-12 │ COMPLETED │
+│ 1           │ 김민지 │ 9        │ 2026-12-03 │ COMPLETED │
+│ 2           │ 이준호 │ 2        │ 2026-11-05 │ COMPLETED │
+│ 2           │ 이준호 │ 14       │ 2026-12-17 │ PREPARING │
+│ 3           │ 박서연 │ 3        │ 2026-11-09 │ COMPLETED │
+│ 3           │ 박서연 │ 13       │ 2026-12-14 │ CANCELLED │
+│ 4           │ 최현우 │ 5        │ 2026-11-18 │ CANCELLED │
+│ 4           │ 최현우 │ 15       │ 2026-12-17 │ PREPARING │
+│ 5           │ 한유진 │ 6        │ 2026-11-20 │ COMPLETED │
+│ 6           │ 정수빈 │ 7        │ 2026-11-26 │ COMPLETED │
+│ 7           │ 윤지호 │ 8        │ 2026-12-01 │ COMPLETED │
+│ 8           │ 오하늘 │ 10       │ 2026-12-06 │ COMPLETED │
+│ 9           │ 임도윤 │ 11       │ 2026-12-08 │ COMPLETED │
+│ 10          │ 조은서 │ 12       │ 2026-12-10 │ COMPLETED │
+└─────────────┴────────┴──────────┴────────────┴───────────┘
+
+-- Q06. 영수증마다 고객 이름, 주문일, 메뉴 이름, 수량, 당시 단가와 품목 금액을 보여 준다.
+SELECT o.id AS order_id, c.name AS customer_name, o.order_date, o.status,
+       m.name AS menu_name, i.quantity, i.unit_price,
+       i.quantity * i.unit_price AS line_total
+FROM orders AS o
+INNER JOIN customer AS c ON c.id = o.customer_id
+INNER JOIN order_item AS i ON i.order_id = o.id
+INNER JOIN menu AS m ON m.id = i.menu_id
+ORDER BY o.id, i.id;
+┌──────────┬───────────────┬────────────┬───────────┬────────────┬──────────┬────────────┬────────────┐
+│ order_id │ customer_name │ order_date │ status    │ menu_name  │ quantity │ unit_price │ line_total │
+├──────────┼───────────────┼────────────┼───────────┼────────────┼──────────┼────────────┼────────────┤
+│ 1        │ 김민지        │ 2026-11-03 │ COMPLETED │ 아메리카노 │ 2        │ 3500       │ 7000       │
+│ 1        │ 김민지        │ 2026-11-03 │ COMPLETED │ 치즈케이크 │ 1        │ 6000       │ 6000       │
+│ 2        │ 이준호        │ 2026-11-05 │ COMPLETED │ 카페라떼   │ 1        │ 4500       │ 4500       │
+│ 3        │ 박서연        │ 2026-11-09 │ COMPLETED │ 바닐라라떼 │ 1        │ 5000       │ 5000       │
+│ 3        │ 박서연        │ 2026-11-09 │ COMPLETED │ 말차라떼   │ 1        │ 5500       │ 5500       │
+│ 3        │ 박서연        │ 2026-11-09 │ COMPLETED │ 초코쿠키   │ 2        │ 2500       │ 5000       │
+│ 4        │ 김민지        │ 2026-11-12 │ COMPLETED │ 아메리카노 │ 1        │ 3500       │ 3500       │
+│ 5        │ 최현우        │ 2026-11-18 │ CANCELLED │ 레몬에이드 │ 1        │ 5000       │ 5000       │
+│ 5        │ 최현우        │ 2026-11-18 │ CANCELLED │ 치즈케이크 │ 1        │ 6000       │ 6000       │
+│ 6        │ 한유진        │ 2026-11-20 │ COMPLETED │ 콜드브루   │ 2        │ 4800       │ 9600       │
+│ 7        │ 정수빈        │ 2026-11-26 │ COMPLETED │ 딸기스무디 │ 1        │ 6000       │ 6000       │
+│ 7        │ 정수빈        │ 2026-11-26 │ COMPLETED │ 초코쿠키   │ 1        │ 2500       │ 2500       │
+│ 8        │ 윤지호        │ 2026-12-01 │ COMPLETED │ 캐모마일티 │ 1        │ 4200       │ 4200       │
+│ 9        │ 김민지        │ 2026-12-03 │ COMPLETED │ 아메리카노 │ 2        │ 4000       │ 8000       │
+│ 9        │ 김민지        │ 2026-12-03 │ COMPLETED │ 치즈케이크 │ 1        │ 6000       │ 6000       │
+│ 10       │ 오하늘        │ 2026-12-06 │ COMPLETED │ 말차라떼   │ 2        │ 5500       │ 11000      │
+│ 10       │ 오하늘        │ 2026-12-06 │ COMPLETED │ 바닐라라떼 │ 1        │ 5000       │ 5000       │
+│ 11       │ 임도윤        │ 2026-12-08 │ COMPLETED │ 레몬에이드 │ 1        │ 5000       │ 5000       │
+│ 12       │ 조은서        │ 2026-12-10 │ COMPLETED │ 카페라떼   │ 3        │ 4500       │ 13500      │
+│ 12       │ 조은서        │ 2026-12-10 │ COMPLETED │ 초코쿠키   │ 2        │ 2500       │ 5000       │
+│ 13       │ 박서연        │ 2026-12-14 │ CANCELLED │ 딸기스무디 │ 2        │ 6000       │ 12000      │
+│ 14       │ 이준호        │ 2026-12-17 │ PREPARING │ 아메리카노 │ 1        │ 4000       │ 4000       │
+│ 14       │ 이준호        │ 2026-12-17 │ PREPARING │ 카페라떼   │ 1        │ 4500       │ 4500       │
+│ 15       │ 최현우        │ 2026-12-17 │ PREPARING │ 콜드브루   │ 1        │ 4800       │ 4800       │
+└──────────┴───────────────┴────────────┴───────────┴────────────┴──────────┴────────────┴────────────┘
+
+-- Q07. 주문이 없는 고객도 포함해 전체 고객의 주문 이력을 보여 준다.
+SELECT c.id AS customer_id, c.name, o.id AS order_id, o.order_date, o.status
+FROM customer AS c
+LEFT JOIN orders AS o ON o.customer_id = c.id
+ORDER BY c.id, o.id;
+┌─────────────┬────────┬──────────┬────────────┬───────────┐
+│ customer_id │ name   │ order_id │ order_date │ status    │
+├─────────────┼────────┼──────────┼────────────┼───────────┤
+│ 1           │ 김민지 │ 1        │ 2026-11-03 │ COMPLETED │
+│ 1           │ 김민지 │ 4        │ 2026-11-12 │ COMPLETED │
+│ 1           │ 김민지 │ 9        │ 2026-12-03 │ COMPLETED │
+│ 2           │ 이준호 │ 2        │ 2026-11-05 │ COMPLETED │
+│ 2           │ 이준호 │ 14       │ 2026-12-17 │ PREPARING │
+│ 3           │ 박서연 │ 3        │ 2026-11-09 │ COMPLETED │
+│ 3           │ 박서연 │ 13       │ 2026-12-14 │ CANCELLED │
+│ 4           │ 최현우 │ 5        │ 2026-11-18 │ CANCELLED │
+│ 4           │ 최현우 │ 15       │ 2026-12-17 │ PREPARING │
+│ 5           │ 한유진 │ 6        │ 2026-11-20 │ COMPLETED │
+│ 6           │ 정수빈 │ 7        │ 2026-11-26 │ COMPLETED │
+│ 7           │ 윤지호 │ 8        │ 2026-12-01 │ COMPLETED │
+│ 8           │ 오하늘 │ 10       │ 2026-12-06 │ COMPLETED │
+│ 9           │ 임도윤 │ 11       │ 2026-12-08 │ COMPLETED │
+│ 10          │ 조은서 │ 12       │ 2026-12-10 │ COMPLETED │
+│ 11          │ 송재윤 │ NULL     │ NULL       │ NULL      │
+│ 12          │ 강보라 │ NULL     │ NULL       │ NULL      │
+└─────────────┴────────┴──────────┴────────────┴───────────┘
+
+-- Q08. 주문 상세에 한 번도 등장하지 않은 메뉴를 찾는다.
+SELECT m.id, m.name
+FROM menu AS m
+LEFT JOIN order_item AS i ON i.menu_id = m.id
+WHERE i.id IS NULL
+ORDER BY m.id;
+┌────┬────────────┐
+│ id │ name       │
+├────┼────────────┤
+│ 11 │ 버터스콘   │
+│ 12 │ 딸기케이크 │
+└────┴────────────┘
+
+-- Q09. 주문 상태별로 영수증이 몇 장인지 센다.
+SELECT status, COUNT(*) AS order_count
+FROM orders
+GROUP BY status
+ORDER BY status;
+┌───────────┬─────────────┐
+│ status    │ order_count │
+├───────────┼─────────────┤
+│ CANCELLED │ 2           │
+│ COMPLETED │ 11          │
+│ PREPARING │ 2           │
+└───────────┴─────────────┘
+
+-- Q10. 메뉴 분류별로 메뉴 수와 현재 평균 가격을 구한다.
+SELECT category, COUNT(*) AS menu_count, AVG(price) AS average_price
+FROM menu
+GROUP BY category
+ORDER BY category;
+┌──────────┬────────────┬───────────────┐
+│ category │ menu_count │ average_price │
+├──────────┼────────────┼───────────────┤
+│ 논커피   │ 4          │ 5175.0        │
+│ 디저트   │ 4          │ 4675.0        │
+│ 커피     │ 4          │ 4575.0        │
+└──────────┴────────────┴───────────────┘
+
+-- Q11. 완료된 주문에서 매출 상위 5개 메뉴의 주문 건수, 판매 수량, 매출을 구한다.
+SELECT m.name, COUNT(DISTINCT o.id) AS order_count,
+       SUM(i.quantity) AS units_sold,
+       SUM(i.quantity * i.unit_price) AS revenue
+FROM orders AS o
+INNER JOIN order_item AS i ON i.order_id = o.id
+INNER JOIN menu AS m ON m.id = i.menu_id
+WHERE o.status = 'COMPLETED'
+GROUP BY m.id, m.name
+ORDER BY revenue DESC, m.id
+LIMIT 5;
+┌────────────┬─────────────┬────────────┬─────────┐
+│ name       │ order_count │ units_sold │ revenue │
+├────────────┼─────────────┼────────────┼─────────┤
+│ 아메리카노 │ 3           │ 5          │ 18500   │
+│ 카페라떼   │ 2           │ 4          │ 18000   │
+│ 말차라떼   │ 2           │ 3          │ 16500   │
+│ 초코쿠키   │ 3           │ 5          │ 12500   │
+│ 치즈케이크 │ 2           │ 2          │ 12000   │
+└────────────┴─────────────┴────────────┴─────────┘
+
+-- Q12. 전체 메뉴의 평균 가격보다 비싼 메뉴를 찾는다.
+SELECT id, name, price
+FROM menu
+WHERE price > (SELECT AVG(price) FROM menu)
+ORDER BY price DESC, id;
+┌────┬────────────┬───────┐
+│ id │ name       │ price │
+├────┼────────────┼───────┤
+│ 12 │ 딸기케이크 │ 7000  │
+│ 8  │ 딸기스무디 │ 6000  │
+│ 9  │ 치즈케이크 │ 6000  │
+│ 5  │ 말차라떼   │ 5500  │
+│ 3  │ 바닐라라떼 │ 5000  │
+│ 6  │ 레몬에이드 │ 5000  │
+└────┴────────────┴───────┘
+
+-- Q13. 준비 중인 14번 주문을 완료 처리한다.
+SELECT id, status AS before_update FROM orders WHERE id = 14;
+┌────┬───────────────┐
+│ id │ before_update │
+├────┼───────────────┤
+│ 14 │ PREPARING     │
+└────┴───────────────┘
+
+UPDATE orders
+SET status = 'COMPLETED'
+WHERE id = 14 AND status = 'PREPARING';
+
+SELECT id, status AS after_update FROM orders WHERE id = 14;
+┌────┬──────────────┐
+│ id │ after_update │
+├────┼──────────────┤
+│ 14 │ COMPLETED    │
+└────┴──────────────┘
+
+-- Q14. 취소된 5번 주문의 두 품목 중 상세 번호 9번만 삭제한다.
+SELECT id, order_id, menu_id FROM order_item WHERE order_id = 5 ORDER BY id;
+┌────┬──────────┬─────────┐
+│ id │ order_id │ menu_id │
+├────┼──────────┼─────────┤
+│ 8  │ 5        │ 6       │
+│ 9  │ 5        │ 9       │
+└────┴──────────┴─────────┘
+
+DELETE FROM order_item
+WHERE id = 9 AND order_id = 5
+  AND EXISTS (SELECT 1 FROM orders WHERE id = 5 AND status = 'CANCELLED');
+
+SELECT id, order_id, menu_id FROM order_item WHERE order_id = 5 ORDER BY id;
+┌────┬──────────┬─────────┐
+│ id │ order_id │ menu_id │
+├────┼──────────┼─────────┤
+│ 8  │ 5        │ 6       │
+└────┴──────────┴─────────┘
+
+-- Q15. 주문 테이블의 고객 번호에 인덱스를 만든다.
+-- Q05와 Q07처럼 고객별 주문을 찾을 때 customer_id로 해당 주문을 빠르게 찾기 위해 사용한다.
+CREATE INDEX IF NOT EXISTS idx_orders_customer_id ON orders(customer_id);
+
+-- SQLite 전용 명령으로 생성한 인덱스의 이름을 확인한다.
+PRAGMA index_list(orders);
+┌─────┬────────────────────────┬────────┬────────┬─────────┐
+│ seq │ name                   │ unique │ origin │ partial │
+├─────┼────────────────────────┼────────┼────────┼─────────┤
+│ 0   │ idx_orders_customer_id │ 0      │ c      │ 0       │
+└─────┴────────────────────────┴────────┴────────┴─────────┘

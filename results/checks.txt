@@ -1,0 +1,137 @@
+-- B6-1 동네 카페 주문 관리 | 01_schema.sql과 02_seed.sql 실행 직후
+SELECT sqlite_version() AS sqlite_version;
+┌────────────────┐
+│ sqlite_version │
+├────────────────┤
+│ 3.43.2         │
+└────────────────┘
+PRAGMA foreign_keys;
+┌──────────────┐
+│ foreign_keys │
+├──────────────┤
+│ 1            │
+└──────────────┘
+
+-- 1. 기본 키와 샘플 데이터 행 수
+SELECT t.name AS table_name, p.name AS primary_key
+FROM sqlite_schema AS t JOIN pragma_table_info(t.name) AS p
+WHERE t.type = 'table' AND p.pk = 1 ORDER BY t.name;
+┌────────────┬─────────────┐
+│ table_name │ primary_key │
+├────────────┼─────────────┤
+│ customer   │ id          │
+│ menu       │ id          │
+│ order_item │ id          │
+│ orders     │ id          │
+└────────────┴─────────────┘
+
+SELECT 'customer' AS table_name, COUNT(*) AS row_count FROM customer
+UNION ALL SELECT 'menu', COUNT(*) FROM menu
+UNION ALL SELECT 'orders', COUNT(*) FROM orders
+UNION ALL SELECT 'order_item', COUNT(*) FROM order_item;
+┌────────────┬───────────┐
+│ table_name │ row_count │
+├────────────┼───────────┤
+│ customer   │ 12        │
+│ menu       │ 12        │
+│ orders     │ 15        │
+│ order_item │ 24        │
+└────────────┴───────────┘
+
+-- 2. 외래 키 3개와 기존 데이터의 위반 건수
+SELECT t.name AS child_table, f."from" AS child_column,
+       f."table" AS parent_table, f."to" AS parent_column
+FROM sqlite_schema AS t JOIN pragma_foreign_key_list(t.name) AS f
+WHERE t.type = 'table' ORDER BY t.name, f."from";
+┌─────────────┬──────────────┬──────────────┬───────────────┐
+│ child_table │ child_column │ parent_table │ parent_column │
+├─────────────┼──────────────┼──────────────┼───────────────┤
+│ order_item  │ menu_id      │ menu         │ id            │
+│ order_item  │ order_id     │ orders       │ id            │
+│ orders      │ customer_id  │ customer     │ id            │
+└─────────────┴──────────────┴──────────────┴───────────────┘
+SELECT COUNT(*) AS fk_violations FROM pragma_foreign_key_check;
+┌───────────────┐
+│ fk_violations │
+├───────────────┤
+│ 0             │
+└───────────────┘
+
+-- 3. 각 외래 키에 존재하지 않는 번호 999를 한 번씩 입력한다.
+-- 아래의 FOREIGN KEY constraint failed 세 건은 잘못된 입력을 차단한 기록이다.
+SELECT COUNT(*) AS orders_before FROM orders;
+┌───────────────┐
+│ orders_before │
+├───────────────┤
+│ 15            │
+└───────────────┘
+SELECT COUNT(*) AS items_before FROM order_item;
+┌──────────────┐
+│ items_before │
+├──────────────┤
+│ 24           │
+└──────────────┘
+
+-- 등록되지 않은 고객의 주문
+Runtime error near line 34: FOREIGN KEY constraint failed (19)
+INSERT INTO orders (id, customer_id, order_date, status)
+VALUES (16, 999, '2026-12-17', 'PREPARING');
+
+-- 존재하지 않는 주문에 추가한 품목
+Runtime error near line 38: FOREIGN KEY constraint failed (19)
+INSERT INTO order_item (id, order_id, menu_id, quantity, unit_price)
+VALUES (25, 999, 1, 1, 4000);
+
+-- 메뉴판에 없는 메뉴를 가리키는 품목
+Runtime error near line 42: FOREIGN KEY constraint failed (19)
+INSERT INTO order_item (id, order_id, menu_id, quantity, unit_price)
+VALUES (26, 1, 999, 1, 4000);
+
+SELECT COUNT(*) AS orders_after FROM orders;
+┌──────────────┐
+│ orders_after │
+├──────────────┤
+│ 15           │
+└──────────────┘
+SELECT COUNT(*) AS items_after FROM order_item;
+┌─────────────┐
+│ items_after │
+├─────────────┤
+│ 24          │
+└─────────────┘
+SELECT COUNT(*) AS fk_violations FROM pragma_foreign_key_check;
+┌───────────────┐
+│ fk_violations │
+├───────────────┤
+│ 0             │
+└───────────────┘
+
+-- 4. 등록된 고객 번호 1과 유효한 주문 및 메뉴 번호를 사용하면 입력된다.
+-- 확인 후 ROLLBACK으로 샘플 데이터를 복원한다.
+BEGIN;
+INSERT INTO orders (id, customer_id, order_date, status)
+VALUES (16, 1, '2026-12-17', 'PREPARING');
+INSERT INTO order_item (id, order_id, menu_id, quantity, unit_price)
+VALUES (25, 16, 1, 1, 4000);
+SELECT o.id AS order_id, o.customer_id, i.id AS item_id, i.menu_id
+FROM orders AS o JOIN order_item AS i ON o.id = i.order_id
+WHERE o.id = 16;
+┌──────────┬─────────────┬─────────┬─────────┐
+│ order_id │ customer_id │ item_id │ menu_id │
+├──────────┼─────────────┼─────────┼─────────┤
+│ 16       │ 1           │ 25      │ 1       │
+└──────────┴─────────────┴─────────┴─────────┘
+ROLLBACK;
+SELECT (SELECT COUNT(*) FROM orders) AS orders_restored,
+       (SELECT COUNT(*) FROM order_item) AS items_restored;
+┌─────────────────┬────────────────┐
+│ orders_restored │ items_restored │
+├─────────────────┼────────────────┤
+│ 15              │ 24             │
+└─────────────────┴────────────────┘
+PRAGMA integrity_check;
+┌─────────────────┐
+│ integrity_check │
+├─────────────────┤
+│ ok              │
+└─────────────────┘
